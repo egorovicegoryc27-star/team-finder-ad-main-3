@@ -1,0 +1,193 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Профиль пользователя{% endblock %}
+
+{% block content %}
+<div class="profile-container">
+    <div class="profile-header">
+        <div class="profile-info">
+            <div class="profile-details">
+                <h2>{{ user.first_name }} {{ user.last_name }}</h2>
+                <p>{{ user.bio|default:"Описание профиля пока не добавлено." }}</p>
+                <div class="profile-contacts">
+                    <p>📧 {{ user.email }}</p>
+                    {% if user.phone %}
+                        <p>📱 {{ user.phone }}</p>
+                    {% endif %}
+                    {% if user.github %}
+                        <p>💻 GitHub: <a href="{{ user.github }}" target="_blank">{{ user.github }}</a></p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% if request.user.id == user.id %}
+        <div class="profile-actions">
+            <a href="/users/edit-profile/" class="button">✏️ Редактировать профиль</a>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Блок навыков -->
+    <div class="skills-section">
+        <h3>Навыки</h3>
+        <div class="skills-list" id="skills-list">
+            {% for skill in user.skills.all %}
+                <div class="skill-item" data-skill-id="{{ skill.id }}">
+                    {{ skill.name }}
+                    {% if request.user.id == user.id %}
+                        <button class="remove-skill" data-skill-id="{{ skill.id }}">✖</button>
+                    {% endif %}
+                </div>
+            {% empty %}
+                <p class="no-skills">Навыки не указаны</p>
+            {% endfor %}
+        </div>
+        
+        {% if request.user.id == user.id %}
+            <div class="add-skill-form">
+                <input type="text" id="skill-input" placeholder="Добавить навык (например, Python)">
+                <button type="button" id="add-skill-btn">+ Добавить</button>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+$(document).ready(function() {
+    // Добавление навыка
+    $('#add-skill-btn').click(function() {
+        var skillName = $('#skill-input').val().trim();
+        if (skillName) {
+            $.ajax({
+                url: '/users/skill/add/',
+                method: 'POST',
+                data: {
+                    skill_name: skillName,
+                    csrfmiddlewaretoken: '{{ csrf_token }}'
+                },
+                success: function(response) {
+                    if (response.status === 'ok') {
+                        location.reload();
+                    } else {
+                        alert('Ошибка при добавлении навыка');
+                    }
+                },
+                error: function() {
+                    alert('Ошибка сервера');
+                }
+            });
+        }
+    });
+    
+    // Удаление навыка
+    $(document).on('click', '.remove-skill', function() {
+        var skillId = $(this).data('skill-id');
+        $.ajax({
+            url: '/users/skill/remove/',
+            method: 'POST',
+            data: {
+                skill_id: skillId,
+                csrfmiddlewaretoken: '{{ csrf_token }}'
+            },
+            success: function(response) {
+                if (response.status === 'ok') {
+                    location.reload();
+                } else {
+                    alert('Ошибка при удалении навыка');
+                }
+            },
+            error: function() {
+                alert('Ошибка сервера');
+            }
+        });
+    });
+});
+</script>
+
+<style>
+.profile-container {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 20px;
+}
+.profile-header {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+.profile-details h2 {
+    margin: 0 0 10px 0;
+}
+.profile-contacts p {
+    margin: 5px 0;
+}
+.profile-actions {
+    margin-top: 15px;
+}
+.button {
+    display: inline-block;
+    padding: 10px 20px;
+    background: #007bff;
+    color: white;
+    text-decoration: none;
+    border-radius: 5px;
+}
+.skills-section {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+.skills-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 15px 0;
+}
+.skill-item {
+    background: #007bff;
+    color: white;
+    padding: 5px 15px;
+    border-radius: 20px;
+    font-size: 14px;
+}
+.remove-skill {
+    background: none;
+    border: none;
+    color: white;
+    margin-left: 8px;
+    cursor: pointer;
+    font-size: 14px;
+}
+.add-skill-form {
+    display: flex;
+    gap: 10px;
+    margin-top: 15px;
+}
+#skill-input {
+    flex: 1;
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+}
+#add-skill-btn {
+    padding: 8px 20px;
+    background: #28a745;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+#add-skill-btn:hover {
+    background: #218838;
+}
+.no-skills {
+    color: #6c757d;
+    font-style: italic;
+}
+</style>
+{% endblock %}
